@@ -70,3 +70,55 @@ def generate_period_report(store: OmniStore, *, days: int = 7, platform: str = '
         'top_artifacts': [{'artifact': k, 'count': v} for k, v in artifact_counter.most_common(10)],
         'markdown': '\n'.join(lines),
     }
+
+def generate_handoff_pack(store: OmniStore, *, topic: str = '', thread_id: int | None = None, limit: int = 12) -> dict:
+    messages: list[dict] = []
+    title = topic or 'Cross-Agent Session Handoff'
+    if thread_id is not None:
+        td = store.get_thread(thread_id, limit=limit)
+        if not td:
+            raise ValueError(f'Thread not found: {thread_id}')
+        title = td['thread']['title']
+        messages = td['messages'][-limit:]
+        actions = [a for a in td['actions'] if a['status'] in ('open', 'in_progress')]
+    elif topic.strip():
+        sr = store.search(topic.strip(), limit=limit)
+        messages = sr['items']
+        tids = {int(m['thread_id']) for m in messages}
+        all_acts = store.list_actions(limit=100)
+        actions = [a for a in all_acts if a['status'] in ('open', 'in_progress') and (not tids or int(a['thread_id']) in tids)][:15]
+    else:
+        rows = store.con.execute('SELECT m.id, m.thread_id, t.title AS thread_title, m.platform, m.role, m.sender, m.ts, m.content, m.artifacts_json FROM messages m JOIN threads t ON t.id=m.thread_id ORDER BY m.id DESC LIMIT ?', (limit,)).fetchall()
+        messages = [{'id': r['id'], 'thread_id': r['thread_id'], 'thread_title': r['thread_title'], 'platform': r['platform'], 'role': r['role'], 'sender': r['sender'], 'ts': r['ts'], 'content': r['content'], 'artifacts': json.loads(r['artifacts_json'] or '[]')} for r in reversed(rows)]
+        actions = [a for a in store.list_actions(limit=30) if a['status'] in ('open', 'in_progress')][:15]
+    artifacts: list[str] = []
+    seen_art: set[str] = set()
+    platforms: list[str] = []
+    for m in messages:
+        pl = m.get('platform', '')
+        if pl and pl not in platforms:
+            platforms.append(pl)
+        for a in m.get('artifacts') or []:
+            if a not in seen_art:
+                seen_art.add(a)
+                artifacts.append(a)
+    lines = [f'# OmniThread Handoff Pack: {title}', '']
+    lines.append(f'- Sources: {", ".join(platforms) if platforms else "none"}')
+    lines.append(f'- Included turns: {len(messages)} | Open actions: {len(actions)} | Artifacts: {len(artifacts)}')
+    if actions:
+        lines.append('')
+        lines.append('## Open Decisions / Bugs / TODOs')
+        for a in actions:
+            lines.append('- [#{}] ({} | {}) {}'.format(a['id'], a['kind'].upper(), a['platform'], a['summary']))
+    if artifacts:
+        lines.append('')
+        lines.append('## Referenced Files & URLs')
+        for art in artifacts[:15]:
+            lines.append(f'- `{art}`')
+    if messages:
+        lines.append('')
+        lines.append('## Context Timeline')
+        for m in messages:
+            snippet = m['content'].replace('\n', ' ')[:260]
+            lines.append('- [{} | {}] {}'.format(m['platform'], m['role'], snippet))
+    return {'title': title, 'platforms': platforms, 'message_count': len(messages), 'open_actions': actions, 'artifacts': artifacts[:15], 'markdown': '\n'.join(lines)}

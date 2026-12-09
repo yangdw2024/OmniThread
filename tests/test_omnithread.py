@@ -123,7 +123,7 @@ def test_mcp_and_cli(tmp_path: Path, capsys) -> None:
     r_init = handle_jsonrpc(store, {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize'})
     assert r_init['result']['serverInfo']['name'] == 'omnithread'
     r_list = handle_jsonrpc(store, {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'})
-    assert len(r_list['result']['tools']) == len(MCP_TOOLS) == 10
+    assert len(r_list['result']['tools']) == len(MCP_TOOLS) == 11
     r_imp = handle_jsonrpc(store, {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'omnithread_import_text', 'arguments': {'platform': 'markdown', 'title': 'MCP Note', 'text': 'User: 决定使用 MCP 协议\nAssistant: 收到'}}})
     assert not r_imp['result']['isError'] and json.loads(r_imp['result']['content'][0]['text'])['inserted'] == 2
     r_s = handle_jsonrpc(store, {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call', 'params': {'name': 'omnithread_search', 'arguments': {'query': '协议'}}})
@@ -154,3 +154,24 @@ def test_cli_gbk_import_error_handling_and_privacy(tmp_path: Path, capsys) -> No
     assert cli_main(['--data-dir', str(data_dir), 'diagnostics']) == 0
     diag = capsys.readouterr().out
     dobj = json.loads(diag); assert all(v['default_path'].startswith('~/') for v in dobj['opt_in_agents'].values()); assert dobj['db_path'].startswith('~/')
+
+def test_browser_bridge_and_handoff(tmp_path: Path, capsys) -> None:
+    from omnithread.analytics import generate_handoff_pack
+    from omnithread.browser_bridge import detect_ai_site, parse_browser_capture, push_records_http
+    assert detect_ai_site('https://chatgpt.com/c/abc') == 'chatgpt'
+    assert detect_ai_site('https://gemini.google.com/app/123') == 'gemini'
+    assert detect_ai_site('https://claude.ai/chat/xyz') == 'claude_web'
+    assert detect_ai_site('https://chat.deepseek.com/a/chat/s/1') == 'deepseek'
+    recs = parse_browser_capture('https://gemini.google.com/app/123', 'Route A Plan', 'User: 决定按路线A推进 OmniThread\nGemini: 已记录核心文件路径 E:\\YDW\\OmniThread\\omnithread\\cli.py')
+    assert len(recs) == 2 and recs[0]['platform'] == 'gemini'
+    with pytest.raises(ValueError):
+        push_records_http('https://evil.example.com', 'tok', recs)
+    store = OmniStore(tmp_path / 'h.db')
+    assert store.ingest_records(recs)['inserted'] == 2
+    pack = generate_handoff_pack(store, topic='路线A')
+    assert 'OmniThread Handoff Pack' in pack['markdown'] and 'gemini' in pack['platforms']
+    r_mc = handle_jsonrpc(store, {'jsonrpc': '2.0', 'id': 9, 'method': 'tools/call', 'params': {'name': 'omnithread_handoff', 'arguments': {'topic': '路线A'}}})
+    assert not r_mc['result']['isError'] and 'Handoff Pack' in r_mc['result']['content'][0]['text']
+    store.close()
+    rc = cli_main(['--data-dir', str(tmp_path / 'h_cli'), 'handoff', '--format', 'json'])
+    assert rc == 0 and 'markdown' in json.loads(capsys.readouterr().out)

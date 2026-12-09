@@ -3,7 +3,7 @@ import json, sys
 from typing import Any
 from . import __version__
 from .adapters import PLATFORMS, parse_text, sync_local_agent
-from .analytics import generate_period_report
+from .analytics import generate_handoff_pack, generate_period_report
 from .security import safe_int
 from .storage import OmniStore
 
@@ -18,6 +18,7 @@ MCP_TOOLS = [
     {'name': 'omnithread_import_text', 'description': 'Parse and ingest raw chat/transcript text from any supported platform.', 'inputSchema': {'type': 'object', 'properties': {'text': {'type': 'string'}, 'platform': {'type': 'string'}, 'title': {'type': 'string'}}, 'required': ['text']}},
     {'name': 'omnithread_sync_agent', 'description': 'Opt-in read-only sync from a local AI Agent (antigravity, codex, claude_code, dsh).', 'inputSchema': {'type': 'object', 'properties': {'agent': {'type': 'string'}, 'source_path': {'type': 'string'}, 'limit_threads': {'type': 'integer'}}, 'required': ['agent']}},
     {'name': 'omnithread_list_platforms', 'description': 'List all supported IM, local AI Agent, AI web, and document adapters.', 'inputSchema': {'type': 'object', 'properties': {}}},
+    {'name': 'omnithread_handoff', 'description': 'Generate a cross-agent Session Handoff Pack (decisions, TODOs, bugs, artifacts, timeline) for a topic or thread.', 'inputSchema': {'type': 'object', 'properties': {'topic': {'type': 'string'}, 'thread_id': {'type': 'integer'}, 'limit': {'type': 'integer'}}}},
 ]
 
 def call_mcp_tool(store: OmniStore, name: str, args: dict[str, Any]) -> dict:
@@ -52,6 +53,9 @@ def call_mcp_tool(store: OmniStore, name: str, args: dict[str, Any]) -> dict:
         agent = str(args.get('agent') or '').strip().lower()
         target, recs = sync_local_agent(agent, source_path=args.get('source_path') or None, limit_threads=safe_int(args.get('limit_threads'), 100, min_val=1, max_val=2000))
         return {'agent': agent, 'source_path': str(target), 'parsed': len(recs), **store.ingest_records(recs, source_key=f'agent:{agent}', source_path=str(target))}
+    if name == 'omnithread_handoff':
+        tid = safe_int(args.get('thread_id'), 0, min_val=0, max_val=10**9) if args.get('thread_id') is not None else None
+        return generate_handoff_pack(store, topic=str(args.get('topic') or ''), thread_id=(tid or None), limit=safe_int(args.get('limit'), 12, min_val=1, max_val=100))
     if name == 'omnithread_list_platforms':
         return {'platforms': PLATFORMS}
     raise ValueError(f'Unknown tool: {name}')

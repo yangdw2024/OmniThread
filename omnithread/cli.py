@@ -3,7 +3,8 @@ import argparse, json, platform, sqlite3, sys
 from pathlib import Path
 from . import __version__
 from .adapters import PLATFORMS, default_agent_path, parse_text, sync_local_agent
-from .analytics import generate_period_report
+from .analytics import generate_handoff_pack, generate_period_report
+from .browser_bridge import capture_active_tab, parse_browser_capture, push_records_http
 from .mcp_server import serve_stdio_mcp
 from .server import create_server
 from .storage import OmniStore
@@ -55,6 +56,17 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument('--days', type=int, default=7)
     rp.add_argument('--platform', default='')
     rp.add_argument('--format', choices=['markdown', 'json'], default='markdown')
+    hp = sub.add_parser('handoff', help='Build a cross-agent Session Handoff Pack (Markdown/JSON)')
+    hp.add_argument('--topic', default='')
+    hp.add_argument('--thread-id', type=int, default=None)
+    hp.add_argument('--limit', type=int, default=12)
+    hp.add_argument('--format', choices=['markdown', 'json'], default='markdown')
+    cp = sub.add_parser('capture-web', help='Capture active AI web chat tab via local-browser-mcp (ChatGPT/Gemini/Claude/DeepSeek)')
+    cp.add_argument('--url', default=None, help='Optional URL to open before capturing')
+    cp.add_argument('--platform', default='auto')
+    cp.add_argument('--browser-cli', default=None, help='Path to local-browser-mcp CLI or dist/cli.js')
+    cp.add_argument('--server-url', default=None, help='Optional running OmniThread loopback URL to push via HTTP')
+    cp.add_argument('--token', default='', help='X-OmniThread-Token when using --server-url')
     sub.add_parser('mcp', help='Start stdio JSON-RPC 2.0 MCP server')
     sub.add_parser('doctor', help='Verify environment, SQLite FTS5, and opt-in agent paths')
     sub.add_parser('diagnostics', help='Output JSON diagnostics snapshot')
@@ -100,6 +112,19 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == 'report':
             rep = generate_period_report(store, days=args.days, platform=args.platform)
             print(rep['markdown'] if args.format == 'markdown' else json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0
+        if args.command == 'handoff':
+            pack = generate_handoff_pack(store, topic=args.topic, thread_id=args.thread_id, limit=args.limit)
+            print(pack['markdown'] if args.format == 'markdown' else json.dumps(pack, ensure_ascii=False, indent=2))
+            return 0
+        if args.command == 'capture-web':
+            cap = capture_active_tab(browser_cli=args.browser_cli, url=args.url)
+            recs = parse_browser_capture(cap['url'], cap['title'], cap['text'], platform=args.platform)
+            if args.server_url:
+                res = push_records_http(args.server_url, args.token, recs)
+            else:
+                res = store.ingest_records(recs, source_key=f'browser:{cap["url"][:80]}', source_path=cap['url'])
+            print(json.dumps({'url': cap['url'], 'title': cap['title'], 'parsed': len(recs), **res}, ensure_ascii=False, indent=2))
             return 0
         if args.command == 'mcp':
             serve_stdio_mcp(store)

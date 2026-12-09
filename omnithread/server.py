@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from . import __version__
 from .adapters import PLATFORMS, parse_text, sync_local_agent
-from .analytics import generate_period_report
+from .analytics import generate_handoff_pack, generate_period_report
 from .security import generate_token, is_valid_host, is_valid_origin, safe_int, verify_csrf_token
 from .storage import OmniStore
 
@@ -111,6 +111,12 @@ class OmniRequestHandler(BaseHTTPRequestHandler):
                     self._send_json(404, {'error': 'Thread not found'})
                     return
                 self._send_json(200, data)
+                return
+            if path == '/api/handoff':
+                tid_raw = q1('thread_id')
+                tid = safe_int(tid_raw, 0, min_val=1, max_val=10**9) if tid_raw else None
+                limit = safe_int(q1('limit'), 12, min_val=1, max_val=100)
+                self._send_json(200, generate_handoff_pack(self.server.store, topic=q1('topic'), thread_id=tid, limit=limit))
                 return
             if path == '/api/report':
                 days = safe_int(q1('days'), 7, min_val=1, max_val=3650)

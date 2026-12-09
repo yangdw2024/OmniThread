@@ -1,32 +1,23 @@
 # OmniThread
 
-Local-first universal conversation & AI Agent memory hub — zero third-party runtime dependencies, SQLite WAL + FTS5 CJK search, hardened local Web UI, CLI, and stdio MCP server.
+Local-first **Cross-AI & Multi-Agent Memory Hub & Session Handoff Engine** — unifying local coding Agents, AI web chats, and engineering discussions into one zero-dependency SQLite WAL + FTS5 memory layer with a hardened Web UI, CLI, `local-browser-mcp` web capture bridge, and stdio MCP server.
 
-## Supported Sources (17 Adapters)
-- **IM & Social**: WeChat (CSV/JSON/TXT), QQ (TXT/JSON), Telegram Desktop (JSON), Douyin (JSON/CSV), Discord (JSON), Slack (JSON)
-- **Local AI Agents (Strictly Opt-In Read-Only)**: Google Antigravity (`conversation_summaries.db`), Codex CLI (`rollout-*.jsonl`), Claude Code (`projects/**/*.jsonl`), DeepSeek Harness / DSH (`sessions/*.jsonl`)
-- **AI Web Chats & Docs**: ChatGPT (`conversations.json`), Claude Web (`chat_messages` JSON), Gemini / DeepSeek (Markdown/JSON), Markdown/Obsidian, GitHub Issues/PR JSON, Generic JSON Batch (`POST /api/ingest/batch` for browser automation push)
+> **Ecosystem Split**: `OmniThread` focuses on **Human <-> AI / Multi-Agent engineering memory & Session Handoff** (Antigravity, Codex, Claude Code, DSH, ChatGPT/Gemini/Claude/DeepSeek Web, GitHub Issues, Markdown). For human-to-human IM & social relationship intelligence (WeChat, QQ, Douyin, Telegram), pair it with `wbot-lab`.
 
-## Security Baseline
-- Strictly binds to `127.0.0.1` (`SO_EXCLUSIVEADDRUSE` on Windows)
-- Host header whitelist (`403` on DNS rebinding attempts)
-- `Origin` + `X-OmniThread-Token` CSRF guard (`403`) & `Content-Type: application/json` check (`415`)
-- Strict CSP (`script-src self; frame-ancestors none`) and `textContent`-only DOM rendering (zero `innerHTML`)
-- Fail-closed SSRF guard (`check_safe_remote_url`) and zero automatic scanning of host Agent directories on boot
+## Core Capabilities (v0.2.0)
+- **Opt-In Local AI Agent Sync (Read-Only)**: Google Antigravity (`conversation_summaries.db`), Codex CLI (`rollout-*.jsonl`), Claude Code (`projects/**/*.jsonl`), DeepSeek Harness / DSH (`sessions/*.jsonl`).
+- **One-Click AI Web Chat Capture (`capture-web`)**: Bridges `local-browser-mcp` v0.12.0 to capture active **ChatGPT, Gemini, Claude, DeepSeek** tabs directly into OmniThread (idempotent URL-keyed deduplication).
+- **Cross-Agent Session Handoff (`handoff` / `GET /api/handoff` / `omnithread_handoff` MCP tool)**: Generates a compact Handoff Pack (open decisions, bugs, TODOs, file/URL artifacts, and cross-platform timeline) so any new Agent instantly picks up where another left off.
+- **17 Adapters Built-In**: AI Web (`chatgpt`, `claude_web`, `gemini`, `deepseek`), Local Agents (`antigravity`, `codex`, `claude_code`, `dsh`), Engineering Docs (`github`, `markdown`), Generic Batch Push (`POST /api/ingest/batch`), plus IM export compatibility (`wechat`, `qq`, `telegram`, `douyin`, `discord`, `slack`).
+- **Hardened Local-Only Security**: `127.0.0.1` + `SO_EXCLUSIVEADDRUSE`, Host whitelist (`403`), `Origin` + `X-OmniThread-Token` CSRF (`403`), `Content-Type` (`415`), bounded `safe_int` (`400`), fail-closed SSRF guard, zero-inline-script CSP, `textContent`-only DOM rendering, GB18030 auto-decoding, and `~/` home-path redaction.
 
 ## Quickstart
 ```bash
 python -m omnithread --version
 python -m omnithread doctor
-python -m omnithread import ./export.json --platform auto
 python -m omnithread sync-agent antigravity --limit 50
-python -m omnithread search 关键决策
-python -m omnithread report --days 7
+python -m omnithread capture-web                # capture active ChatGPT/Gemini/Claude/DeepSeek tab via local-browser-mcp
+python -m omnithread handoff --topic 架构决策    # export cross-agent Session Handoff Pack
 python -m omnithread serve --port 8765
-python -m omnithread mcp
-```
-
-## Testing
-```bash
-python -m pytest -v
+python -m omnithread mcp                        # 11 stdio JSON-RPC 2.0 MCP tools
 ```
