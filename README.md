@@ -21,3 +21,7 @@ python -m omnithread handoff --topic 架构决策    # export cross-agent Sessio
 python -m omnithread serve --port 8765
 python -m omnithread mcp                        # 11 stdio JSON-RPC 2.0 MCP tools
 ```
+
+## License
+
+Licensed under the [MIT License](LICENSE).
