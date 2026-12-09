@@ -15,6 +15,22 @@ def _open_store(data_dir: str | None) -> OmniStore:
     base = Path(data_dir).resolve() if data_dir else default_data_dir()
     return OmniStore(base / 'omnithread.db')
 
+def _read_text_auto(fp: Path) -> str:
+    raw = fp.read_bytes()
+    for enc in ('utf-8-sig', 'gb18030'):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode('utf-8', errors='replace')
+
+def _redact_home(p: Path) -> str:
+    home = str(Path.home())
+    s = str(p)
+    if s.lower().startswith(home.lower()):
+        return '~' + s[len(home):].replace('\\', '/')
+    return s
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog='omnithread', description='OmniThread: Local-first universal conversation & AI Agent memory hub.')
     p.add_argument('-v', '--version', action='version', version=f'omnithread {__version__}')
@@ -54,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == 'serve':
             srv = create_server(store, host=args.host, port=args.port)
-            print(f'OmniThread v{__version__} listening on http://{args.host}:{srv.server_port}/ (db: {store.db_path})', flush=True)
+            print(f'OmniThread v{__version__} listening on http://{args.host}:{srv.server_port}/ (db: {_redact_home(store.db_path)})', flush=True)
             try:
                 srv.serve_forever()
             except KeyboardInterrupt:
@@ -64,15 +80,18 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == 'import':
             fp = Path(args.file).resolve()
-            raw = fp.read_text(encoding='utf-8', errors='replace')
+            if not fp.is_file():
+                print(f'Error: file not found: {fp.name}', file=sys.stderr)
+                return 2
+            raw = _read_text_auto(fp)
             recs = parse_text(raw, platform=args.platform, title=args.title or fp.stem)
-            res = store.ingest_records(recs, source_key=f'file:{fp}', source_path=str(fp))
-            print(json.dumps({'file': str(fp), 'parsed': len(recs), **res}, ensure_ascii=False, indent=2))
+            res = store.ingest_records(recs, source_key=f'file:{fp.name}', source_path=_redact_home(fp))
+            print(json.dumps({'file': _redact_home(fp), 'parsed': len(recs), **res}, ensure_ascii=False, indent=2))
             return 0
         if args.command == 'sync-agent':
             target, recs = sync_local_agent(args.agent, source_path=args.source_path, limit_threads=args.limit)
-            res = store.ingest_records(recs, source_key=f'agent:{args.agent}', source_path=str(target))
-            print(json.dumps({'agent': args.agent, 'source_path': str(target), 'parsed': len(recs), **res}, ensure_ascii=False, indent=2))
+            res = store.ingest_records(recs, source_key=f'agent:{args.agent}', source_path=_redact_home(target))
+            print(json.dumps({'agent': args.agent, 'source_path': _redact_home(target), 'parsed': len(recs), **res}, ensure_ascii=False, indent=2))
             return 0
         if args.command == 'search':
             res = store.search(args.query, platform=args.platform, limit=args.limit)
@@ -86,10 +105,13 @@ def main(argv: list[str] | None = None) -> int:
             serve_stdio_mcp(store)
             return 0
         if args.command in ('doctor', 'diagnostics'):
-            agents = {a: {'default_path': str(default_agent_path(a)), 'exists': default_agent_path(a).exists()} for a in ('antigravity', 'codex', 'claude_code', 'dsh')}
-            info = {'version': __version__, 'python': sys.version.split()[0], 'platform': platform.platform(), 'sqlite': sqlite3.sqlite_version, 'db_path': str(store.db_path), 'supported_platforms': len(PLATFORMS), 'overview': store.overview(), 'opt_in_agents': agents}
+            agents = {a: {'default_path': _redact_home(default_agent_path(a)), 'exists': default_agent_path(a).exists()} for a in ('antigravity', 'codex', 'claude_code', 'dsh')}
+            info = {'version': __version__, 'python': sys.version.split()[0], 'platform': platform.platform(), 'sqlite': sqlite3.sqlite_version, 'db_path': _redact_home(store.db_path), 'supported_platforms': len(PLATFORMS), 'overview': store.overview(), 'opt_in_agents': agents}
             print(json.dumps(info, ensure_ascii=False, indent=2))
             return 0
+    except (FileNotFoundError, ValueError, json.JSONDecodeError, OSError) as exc:
+        print(f'Error: {exc}', file=sys.stderr)
+        return 2
     finally:
         store.close()
     return 0

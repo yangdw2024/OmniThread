@@ -135,3 +135,22 @@ def test_mcp_and_cli(tmp_path: Path, capsys) -> None:
     assert rc == 0
     out = json.loads(capsys.readouterr().out)
     assert out['supported_platforms'] == 17
+
+def test_cli_gbk_import_error_handling_and_privacy(tmp_path: Path, capsys) -> None:
+    import getpass
+    data_dir = tmp_path / '测试 沙箱'
+    gbk_file = tmp_path / 'qq_gbk.txt'
+    gbk_file.write_bytes('2026-12-08 10:00:00 测试员(10001)\n这是一条GBK编码测试记录\n'.encode('gbk'))
+    assert cli_main(['--data-dir', str(data_dir), 'import', str(gbk_file), '--platform', 'qq']) == 0
+    capsys.readouterr()
+    assert cli_main(['--data-dir', str(data_dir), 'search', '编码']) == 0
+    res = json.loads(capsys.readouterr().out)
+    assert res['total'] == 1 and chr(0xfffd) not in res['items'][0]['content']
+    bad = tmp_path / 'bad.json'
+    bad.write_text('{bad', encoding='utf-8')
+    assert cli_main(['--data-dir', str(data_dir), 'import', str(bad), '--platform', 'telegram']) == 2
+    assert cli_main(['--data-dir', str(data_dir), 'import', str(tmp_path / 'missing.json')]) == 2
+    capsys.readouterr()
+    assert cli_main(['--data-dir', str(data_dir), 'diagnostics']) == 0
+    diag = capsys.readouterr().out
+    dobj = json.loads(diag); assert all(v['default_path'].startswith('~/') for v in dobj['opt_in_agents'].values()); assert dobj['db_path'].startswith('~/')
