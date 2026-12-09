@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang='zh-CN'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <meta name='omnithread-token' content='__OMNITHREAD_TOKEN__'>
+  <title>OmniThread — Universal Conversation &amp; Agent Memory Hub</title>
+  <link rel='stylesheet' href='/style.css'>
+</head>
+<body>
+  <div class='shell'>
+    <aside class='sidebar'>
+      <div class='brand'>
+        <div class='brand-dot'></div>
+        <div>
+          <div class='brand-title'>OmniThread</div>
+          <div class='brand-sub'>Local Memory Hub</div>
+        </div>
+      </div>
+      <nav class='nav' id='nav'>
+        <button class='nav-btn active' data-view='overview'>Overview</button>
+        <button class='nav-btn' data-view='search'>Search &amp; Threads</button>
+        <button class='nav-btn' data-view='import'>Import &amp; Agent Sync</button>
+        <button class='nav-btn' data-view='report'>Period Briefings</button>
+        <button class='nav-btn' data-view='actions'>Action Kanban</button>
+      </nav>
+      <div class='sidebar-foot'>
+        <div class='badge'>127.0.0.1 Local-Only</div>
+        <div class='muted' id='health-meta'>Checking...</div>
+      </div>
+    </aside>
+    <main class='main'>
+      <section class='view active' id='view-overview'>
+        <header class='view-head'><h1>Overview</h1><button class='btn' id='btn-refresh-overview'>Refresh</button></header>
+        <div class='kpi-grid' id='kpi-grid'></div>
+        <div class='split-grid'>
+          <div class='card'><h2>Platform Breakdown</h2><div id='platform-list' class='list'></div></div>
+          <div class='card'><h2>Recent Threads</h2><div id='recent-threads' class='list'></div></div>
+        </div>
+      </section>
+      <section class='view' id='view-search'>
+        <header class='view-head'><h1>Search &amp; Threads</h1></header>
+        <div class='toolbar'>
+          <input id='search-q' class='input' type='text' placeholder='Search CJK / English keywords across all platforms...'>
+          <select id='search-platform' class='select'><option value=''>All Platforms</option></select>
+          <button class='btn primary' id='btn-search'>Search</button>
+        </div>
+        <div class='split-grid'>
+          <div class='card'><h2>Results / Threads</h2><div id='search-results' class='list'></div></div>
+          <div class='card'><h2>Thread Inspector</h2><div id='thread-detail' class='detail-box muted'>Select a thread or search hit to inspect messages.</div></div>
+        </div>
+      </section>
+      <section class='view' id='view-import'>
+        <header class='view-head'><h1>Import &amp; Opt-In Local Agent Sync</h1></header>
+        <div class='split-grid'>
+          <div class='card'>
+            <h2>Import Chat / Transcript</h2>
+            <div class='form-row'><label>Platform</label><select id='imp-platform' class='select'><option value='auto'>Auto Detect</option></select></div>
+            <div class='form-row'><label>Thread Title (optional)</label><input id='imp-title' class='input' type='text' placeholder='e.g. Q4 Architecture Review'></div>
+            <div class='form-row'><label>Paste Export (JSON / CSV / TXT / MD)</label><textarea id='imp-text' class='textarea' rows='10' placeholder='Paste WeChat/QQ/Telegram/Douyin/ChatGPT/Claude/Gemini/Markdown export...'></textarea></div>
+            <div class='form-actions'><button class='btn primary' id='btn-import'>Import to Index</button><span id='imp-status' class='muted'></span></div>
+          </div>
+          <div class='card'>
+            <h2>Opt-In Local AI Agent Sync (Read-Only)</h2>
+            <p class='muted'>OmniThread never scans local Agent directories on startup. Trigger a read-only sync explicitly below.</p>
+            <div class='form-row'><label>Local Agent</label><select id='sync-agent' class='select'><option value='antigravity'>Google Antigravity (SQLite RO)</option><option value='codex'>Codex CLI (JSONL)</option><option value='claude_code'>Claude Code (JSONL)</option><option value='dsh'>DeepSeek Harness / DSH (JSONL)</option></select></div>
+            <div class='form-row'><label>Custom Path (optional)</label><input id='sync-path' class='input' type='text' placeholder='Leave blank for default local path'></div>
+            <div class='form-row'><label>Max Threads / Files</label><input id='sync-limit' class='input' type='number' value='50' min='1' max='500'></div>
+            <div class='form-actions'><button class='btn primary' id='btn-sync-agent'>Sync Now</button><span id='sync-status' class='muted'></span></div>
+          </div>
+        </div>
+      </section>
+      <section class='view' id='view-report'>
+        <header class='view-head'><h1>Period Briefings</h1></header>
+        <div class='toolbar'>
+          <input id='rep-days' class='input small' type='number' value='7' min='1' max='365'>
+          <select id='rep-platform' class='select'><option value=''>All Platforms</option></select>
+          <button class='btn primary' id='btn-report'>Generate Briefing</button>
+        </div>
+        <div class='card'><pre id='report-md' class='pre-box'>Click Generate Briefing to build a cross-platform digest.</pre></div>
+      </section>
+      <section class='view' id='view-actions'>
+        <header class='view-head'><h1>Action Kanban (Bugs / TODOs / Decisions)</h1><button class='btn' id='btn-refresh-actions'>Refresh</button></header>
+        <div class='kanban-grid' id='kanban-grid'></div>
+      </section>
+    </main>
+  </div>
+  <script src='/app.js'></script>
+</body>
+</html>

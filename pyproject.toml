@@ -1,0 +1,28 @@
+[build-system]
+requires = ['setuptools>=68.0']
+build-backend = 'setuptools.build_meta'
+
+[project]
+name = 'omnithread'
+version = '0.1.0'
+description = 'Local-first universal conversation & AI Agent memory hub with SQLite FTS5, hardened Web UI, CLI, and MCP server.'
+readme = 'README.md'
+requires-python = '>=3.10'
+license = {text = 'MIT'}
+authors = [{name = 'yangdw2024'}]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ['pytest>=8.0']
+
+[project.scripts]
+omnithread = 'omnithread.cli:main'
+
+[tool.setuptools.packages.find]
+include = ['omnithread*']
+
+[tool.setuptools.package-data]
+omnithread = ['web/*.html', 'web/*.css', 'web/*.js']
+
+[tool.pytest.ini_options]
+testpaths = ['tests']
