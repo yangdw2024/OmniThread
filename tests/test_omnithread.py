@@ -153,7 +153,11 @@ def test_cli_gbk_import_error_handling_and_privacy(tmp_path: Path, capsys) -> No
     capsys.readouterr()
     assert cli_main(['--data-dir', str(data_dir), 'diagnostics']) == 0
     diag = capsys.readouterr().out
-    dobj = json.loads(diag); assert all(v['default_path'].startswith('~/') for v in dobj['opt_in_agents'].values()); assert dobj['db_path'].startswith('~/')
+    dobj = json.loads(diag)
+    assert all(v['default_path'].startswith('~/') for v in dobj['opt_in_agents'].values())
+    assert str(Path.home()) not in dobj['db_path']
+    if data_dir.resolve().is_relative_to(Path.home().resolve()):
+        assert dobj['db_path'].startswith('~/')
 
 def test_browser_bridge_and_handoff(tmp_path: Path, capsys) -> None:
     from omnithread.analytics import generate_handoff_pack
@@ -162,7 +166,7 @@ def test_browser_bridge_and_handoff(tmp_path: Path, capsys) -> None:
     assert detect_ai_site('https://gemini.google.com/app/123') == 'gemini'
     assert detect_ai_site('https://claude.ai/chat/xyz') == 'claude_web'
     assert detect_ai_site('https://chat.deepseek.com/a/chat/s/1') == 'deepseek'
-    recs = parse_browser_capture('https://gemini.google.com/app/123', 'Route A Plan', 'User: 决定按路线A推进 OmniThread\nGemini: 已记录核心文件路径 E:\\YDW\\OmniThread\\omnithread\\cli.py')
+    recs = parse_browser_capture('https://gemini.google.com/app/123', 'Route A Plan', 'User: 决定按路线A推进 OmniThread\nGemini: 已记录核心文件路径 /workspace/omnithread/cli.py')
     assert len(recs) == 2 and recs[0]['platform'] == 'gemini'
     with pytest.raises(ValueError):
         push_records_http('https://evil.example.com', 'tok', recs)
