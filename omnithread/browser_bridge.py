@@ -13,9 +13,7 @@ SITE_PATTERNS = [
     ('github', ('github.com',)),
 ]
 
-DEFAULT_BROWSER_CLIS = [
-    r'E:\YDW\DSH_Project\007\dist\cli.js',
-]
+DEFAULT_BROWSER_CLIS: list[str] = []
 
 def detect_ai_site(url: str) -> str:
     host = (urlparse(url or '').hostname or '').lower()

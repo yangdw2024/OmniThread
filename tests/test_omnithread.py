@@ -12,7 +12,7 @@ from omnithread.storage import OmniStore
 
 def test_im_adapters_and_dedup(tmp_path: Path) -> None:
     store = OmniStore(tmp_path / 'ot.db')
-    tg_json = json.dumps({'name': 'Dev Group', 'type': 'private_group', 'id': 42, 'messages': [{'id': 1, 'from': 'Alice', 'date': '2026-12-08T10:00:00', 'text': 'TODO: 检查量子化学脚本 E:\\YDW\\demo.py https://example.com/spec'}, {'id': 2, 'from': 'Bob', 'date': '2026-12-08T10:05:00', 'text': '决定采用 SQLite WAL + FTS5 架构'}]}, ensure_ascii=False)
+    tg_json = json.dumps({'name': 'Dev Group', 'type': 'private_group', 'id': 42, 'messages': [{'id': 1, 'from': 'Alice', 'date': '2026-12-08T10:00:00', 'text': 'TODO: 检查量子化学脚本 /workspace/demo.py https://example.com/spec'}, {'id': 2, 'from': 'Bob', 'date': '2026-12-08T10:05:00', 'text': '决定采用 SQLite WAL + FTS5 架构'}]}, ensure_ascii=False)
     assert detect_platform(tg_json) == 'telegram'
     r1 = store.ingest_records(parse_text(tg_json, platform='auto'))
     assert r1['inserted'] == 2 and r1['actions_created'] == 2
@@ -43,7 +43,7 @@ def test_ai_web_and_local_agent_adapters(tmp_path: Path) -> None:
     con = sqlite3.connect(str(ag_db))
     con.execute('CREATE TABLE conversation_summaries(conversation_id TEXT, title TEXT, last_modified_time TEXT, workspace_uris TEXT)')
     con.execute('CREATE TABLE conversations_fts(conversation_id TEXT, chunk_index INT, user_body TEXT, agent_body TEXT)')
-    con.execute('INSERT INTO conversation_summaries VALUES (\'cid1\', \'AG Session\', \'2026-12-08T14:00:00Z\', \'E:/YDW/OmniThread\')')
+    con.execute('INSERT INTO conversation_summaries VALUES (\'cid1\', \'AG Session\', \'2026-12-08T14:00:00Z\', \'/workspace/omnithread\')')
     con.execute('INSERT INTO conversations_fts VALUES (\'cid1\', 0, \'Run E2E QA\', \'All 34 tests passed\')')
     con.commit()
     con.close()
