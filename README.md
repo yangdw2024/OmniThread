@@ -1,5 +1,7 @@
 # OmniThread
 
+[![Release](https://img.shields.io/github/v/release/yangdw2024/OmniThread?style=flat-square&color=2563eb&label=Release)](https://github.com/yangdw2024/OmniThread/releases) [![CI](https://img.shields.io/github/actions/workflow/status/yangdw2024/OmniThread/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI)](https://github.com/yangdw2024/OmniThread/actions/workflows/ci.yml) [![Website](https://img.shields.io/badge/Website-Live_Portal-2563eb?style=flat-square&logo=githubpages&logoColor=white)](https://yangdw2024.github.io/OmniThread/) [![License](https://img.shields.io/github/license/yangdw2024/OmniThread?style=flat-square)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows_%7C_macOS_%7C_Linux-475569?style=flat-square)](https://yangdw2024.github.io/OmniThread/) [![MCP](https://img.shields.io/badge/MCP-Compatible-10b981?style=flat-square)](glama.json)
+
 Local-first **Cross-AI & Multi-Agent Memory Hub & Session Handoff Engine** — unifying local coding Agents, AI web chats, and engineering discussions into one zero-dependency SQLite WAL + FTS5 memory layer with a hardened Web UI, CLI, `local-browser-mcp` web capture bridge, and stdio MCP server.
 
 > **Ecosystem Split**: `OmniThread` focuses on **Human <-> AI / Multi-Agent engineering memory & Session Handoff** (Antigravity, Codex, Claude Code, DSH, ChatGPT/Gemini/Claude/DeepSeek Web, GitHub Issues, Markdown). For human-to-human IM & social relationship intelligence (WeChat, QQ, Douyin, Telegram), pair it with `wbot-lab`.
@@ -25,3 +27,10 @@ python -m omnithread mcp                        # 11 stdio JSON-RPC 2.0 MCP tool
 ## License
 
 Licensed under the [MIT License](LICENSE).
+
+---
+
+## Governance & Resources
+
+- **Interactive Website**: [https://yangdw2024.github.io/OmniThread/](https://yangdw2024.github.io/OmniThread/)
+- **Trust & Policies**: [Security Policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
